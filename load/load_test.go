@@ -311,6 +311,10 @@ func FuzzLoad(f *testing.F) {
 	f.Add([]byte("swagger: '2.0'\npaths:\n  /a/{b}:\n    post:\n      parameters: [{in: body, name: x, schema: {$ref: '#/definitions/X'}}]\n"))
 	f.Add([]byte("openapi: 3.0.0\ncomponents: {schemas: {A: {$ref: '#/components/schemas/A'}}}\n"))
 	f.Fuzz(func(t *testing.T, data []byte) {
-		_, _ = load.Load(data, load.Options{Limits: load.Limits{MaxBytes: 1 << 16, MaxNodes: 50_000}})
+		// Any input may be rejected; the property under test is that Load
+		// returns instead of panicking or hanging, and that a rejection is an error.
+		if doc, err := load.Load(data, load.Options{Limits: load.Limits{MaxBytes: 1 << 16, MaxNodes: 50_000}}); err != nil && doc != nil {
+			t.Fatalf("Load returned a document alongside error %v", err)
+		}
 	})
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"flag"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -14,6 +15,12 @@ import (
 
 var update = flag.Bool("update", false, "rewrite golden files")
 
+// coherenceDir holds the inputs and golden contract; reads are confined to it.
+var (
+	coherenceDir = filepath.Join("..", "testdata", "coherence")
+	coherenceFS  = os.DirFS(coherenceDir)
+)
+
 // TestCoherence is the module's main promise: the same API written as
 // Swagger 2.0, OpenAPI 3.0 and OpenAPI 3.1 reads as the same contract,
 // byte for byte, once Source (which names the input) is set aside.
@@ -21,16 +28,16 @@ func TestCoherence(t *testing.T) {
 	inputs := []string{"petstore.swagger2.yaml", "petstore.oas30.yaml", "petstore.oas31.json"}
 	var first []byte
 	for _, name := range inputs {
-		got := contractJSON(t, filepath.Join("..", "testdata", "coherence", name))
+		got := contractJSON(t, name)
 		if first == nil {
 			first = got
-			golden := filepath.Join("..", "testdata", "coherence", "petstore.contract.json")
+			const golden = "petstore.contract.json"
 			if *update {
-				if err := os.WriteFile(golden, got, 0o644); err != nil {
+				if err := os.WriteFile(filepath.Join(coherenceDir, golden), got, 0o644); err != nil {
 					t.Fatal(err)
 				}
 			}
-			want, err := os.ReadFile(golden)
+			want, err := fs.ReadFile(coherenceFS, golden)
 			if err != nil {
 				t.Fatalf("read golden (run with -update to create it): %v", err)
 			}
@@ -45,15 +52,15 @@ func TestCoherence(t *testing.T) {
 	}
 }
 
-func contractJSON(t *testing.T, path string) []byte {
+func contractJSON(t *testing.T, name string) []byte {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := fs.ReadFile(coherenceFS, name)
 	if err != nil {
 		t.Fatal(err)
 	}
 	doc, err := load.Load(data, load.Options{})
 	if err != nil {
-		t.Fatalf("%s: %v", path, err)
+		t.Fatalf("%s: %v", name, err)
 	}
 	doc.Source = oas.Source{}
 	out, err := json.MarshalIndent(doc, "", "  ")

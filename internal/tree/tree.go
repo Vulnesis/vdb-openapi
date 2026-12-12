@@ -150,7 +150,8 @@ func (c *counter) fromYAML(n *yaml.Node, depth int) (any, error) {
 	case yaml.MappingNode:
 		out := make(map[string]any, len(n.Content)/2)
 		for i := 0; i+1 < len(n.Content); i += 2 {
-			k, v := n.Content[i], n.Content[i+1]
+			j := i + 1
+			k, v := n.Content[i], n.Content[j]
 			if k.Tag == "!!merge" {
 				merged, err := c.fromYAML(v, depth+1)
 				if err != nil {
