@@ -12,7 +12,8 @@ import (
 
 var oauth2Flows = map[string]string{
 	// Swagger 2.0 names → OpenAPI 3 names.
-	"implicit": "implicit", "password": "password",
+	// These are OAuth2 flow names, not credentials.
+	"implicit": "implicit", "password": "password", // nosec VNX-GO-029 VNX-1393 -- OAuth2 flow name mapping, not a credential
 	"application": "clientCredentials", "accessCode": "authorizationCode",
 }
 

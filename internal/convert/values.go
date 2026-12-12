@@ -8,13 +8,17 @@ import (
 )
 
 func obj(v any) map[string]any {
-	m, _ := v.(map[string]any)
-	return m
+	if m, ok := v.(map[string]any); ok {
+		return m
+	}
+	return nil
 }
 
 func arr(v any) []any {
-	a, _ := v.([]any)
-	return a
+	if a, ok := v.([]any); ok {
+		return a
+	}
+	return nil
 }
 
 func text(v any) string {
@@ -37,8 +41,8 @@ func text(v any) string {
 }
 
 func boolean(v any) bool {
-	b, _ := v.(bool)
-	return b
+	b, ok := v.(bool)
+	return ok && b
 }
 
 func number(v any) (float64, bool) {

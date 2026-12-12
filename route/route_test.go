@@ -2,6 +2,7 @@ package route_test
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"testing"
 
@@ -15,7 +16,7 @@ func TestKeyCases(t *testing.T) {
 			Noise, Identifying bool
 		}
 	}
-	read(t, "../testdata/route/key-cases.json", &file)
+	read(t, "route/key-cases.json", &file)
 	for _, c := range file.Cases {
 		if got := route.Key(c.Method, c.Path); got != c.Key {
 			t.Errorf("Key(%q, %q) = %q, want %q", c.Method, c.Path, got, c.Key)
@@ -37,7 +38,7 @@ func TestMatcherCases(t *testing.T) {
 			Key          *string
 		}
 	}
-	read(t, "../testdata/route/matcher-cases.json", &file)
+	read(t, "route/matcher-cases.json", &file)
 	m := route.Compile(file.Templates)
 	for _, c := range file.Cases {
 		got, ok := m.Match(c.Method, c.Path)
@@ -62,7 +63,7 @@ func TestMatcherSetRoundTrip(t *testing.T) {
 			Key          *string
 		}
 	}
-	read(t, "../testdata/route/matcher-cases.json", &file)
+	read(t, "route/matcher-cases.json", &file)
 	m := route.Compile(file.Templates)
 	data, err := json.Marshal(m)
 	if err != nil {
@@ -100,9 +101,12 @@ func TestJoin(t *testing.T) {
 	}
 }
 
+// testdata confines fixture reads to the shared testdata directory.
+var testdata = os.DirFS("../testdata")
+
 func read(t *testing.T, path string, v any) {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := fs.ReadFile(testdata, path)
 	if err != nil {
 		t.Fatal(err)
 	}
